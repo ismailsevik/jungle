@@ -19,8 +19,10 @@
   const HOME_ROW = 4;
   const HOME_COL = 4;
 
-  const STORAGE_KEY = 'jungle_forest_trees_v2';
-  const LEGACY_STORAGE_KEY = 'jungle_forest_trees_v1';
+  const STORAGE_KEY = 'jungle_forest_trees_v3';
+  const LEGACY_STORAGE_KEYS = ['jungle_forest_trees_v2', 'jungle_forest_trees_v1'];
+  const PENDING_STORAGE_KEY = 'jungle_pending_trees_v1';
+  const SEED_ID_RE = /^seed-[1-8]$/;
   const CLOUD_CONFIG_KEY = 'jungle_cloud_config_v1';
   const THEME_KEY = 'jungle_theme_v1';
   const WEATHER_KEY = 'jungle_weather_v1';
@@ -43,121 +45,6 @@
     blossom: { rain: 0,  storm: 0,  wind: 24, fire: 0,  birds: 42, chimes: 50 }
   };
 
-  const SEED_TREES = [
-    {
-      id: 'seed-1',
-      island: 'meadow',
-      row: 2,
-      col: 3,
-      species: 'pine',
-      ownerName: 'Deniz Kaya',
-      treeTitle: 'Kuzey Çamı',
-      website: 'https://denizkaya.dev',
-      email: 'deniz@denizkaya.dev',
-      note: 'Açık kaynak araçlar ve sade arayüzler.',
-      hasPin: false,
-      plantedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 12).toISOString()
-    },
-    {
-      id: 'seed-2',
-      island: 'meadow',
-      row: 4,
-      col: 6,
-      species: 'oak',
-      ownerName: 'Mert Aydın',
-      treeTitle: 'Bilge Meşe',
-      website: 'https://mertaydin.net',
-      email: 'mert@mertaydin.net',
-      note: 'Bağımsız oyun geliştiricisi.',
-      hasPin: false,
-      plantedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 4).toISOString()
-    },
-    {
-      id: 'seed-3',
-      island: 'meadow',
-      row: 6,
-      col: 2,
-      species: 'willow',
-      ownerName: 'Caner Öz',
-      treeTitle: 'Gölge Söğüt',
-      website: 'https://caneroz.io',
-      email: 'caner@caneroz.io',
-      note: 'Veri görselleştirme ve haritalar.',
-      hasPin: false,
-      plantedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 20).toISOString()
-    },
-    {
-      id: 'seed-4',
-      island: 'meadow',
-      row: 2,
-      col: 7,
-      species: 'cypress',
-      ownerName: 'Emre Yıldız',
-      treeTitle: 'Akdeniz Servisi',
-      website: 'https://emreyildiz.me',
-      email: 'emre@emreyildiz.me',
-      note: 'Minimalist bloglar ve tipografi.',
-      hasPin: false,
-      plantedAt: new Date(Date.now() - 1000 * 60 * 60 * 10).toISOString()
-    },
-    {
-      id: 'seed-5',
-      island: 'meadow',
-      row: 3,
-      col: 5,
-      species: 'sakura',
-      ownerName: 'Elif Demir',
-      treeTitle: 'Bahar Fidanı',
-      website: 'https://elifdesign.studio',
-      email: 'merhaba@elifdesign.studio',
-      note: 'İllüstrasyon ve dijital ürünler.',
-      hasPin: false,
-      plantedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 6).toISOString()
-    },
-    {
-      id: 'seed-6',
-      island: 'meadow',
-      row: 5,
-      col: 4,
-      species: 'maple',
-      ownerName: 'Selin Arslan',
-      treeTitle: 'Sonbahar Yaprağı',
-      website: 'https://selinarslan.blog',
-      email: 'selin@selinarslan.blog',
-      note: 'Kitap notları ve fotoğrafçılık.',
-      hasPin: false,
-      plantedAt: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString()
-    },
-    {
-      id: 'seed-7',
-      island: 'meadow',
-      row: 7,
-      col: 6,
-      species: 'palm',
-      ownerName: 'Zeynep Koç',
-      treeTitle: 'Ege Palmiyesi',
-      website: 'https://zeynepkoc.art',
-      email: 'zeynep@zeynepkoc.art',
-      note: 'Seramik ve dijital sanat atölyesi.',
-      hasPin: false,
-      plantedAt: new Date(Date.now() - 1000 * 60 * 45).toISOString()
-    },
-    {
-      id: 'seed-8',
-      island: 'meadow',
-      row: 6,
-      col: 7,
-      species: 'campfire',
-      ownerName: 'Orman Kampı',
-      treeTitle: 'Kamp Ateşi',
-      website: '',
-      email: '',
-      note: 'Gece sohbetleri ve sıcak ateş.',
-      hasPin: false,
-      plantedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString()
-    }
-  ];
-
   // Application State
   const state = {
     trees: [],
@@ -165,6 +52,7 @@
     storageMode: 'local',
     apiBaseUrl: '',
     supabase: { url: '', anonKey: '' },
+    github: { owner: '', repo: '', branch: 'main', siteUrl: '' },
     selectedSpecies: 'pine',
     pickerCategory: 'tree',
     activeTreeId: null,
@@ -180,6 +68,8 @@
     soundEnabled: true,
     mix: { ...WEATHER_MIX_PRESETS.clear },
     dirPage: 1,
+    rssPage: 1,
+    lastSyncAt: 0,
     camera: { x: 0, y: 0, scale: 1 },
     cameraAnim: null
   };
@@ -205,6 +95,7 @@
 
     btnRandomTree: document.getElementById('btnRandomTree'),
     btnDirectory: document.getElementById('btnDirectory'),
+    btnRss: document.getElementById('btnRss'),
     btnTheme: document.getElementById('btnTheme'),
     themeIcon: document.getElementById('themeIcon'),
     btnSound: document.getElementById('btnSound'),
@@ -259,10 +150,31 @@
     detailEmailLink: document.getElementById('detailEmailLink'),
     btnCopyEmail: document.getElementById('btnCopyEmail'),
     detailDate: document.getElementById('detailDate'),
+    detailPublishBanner: document.getElementById('detailPublishBanner'),
+    btnPublishPending: document.getElementById('btnPublishPending'),
+    detailActions: document.getElementById('detailActions'),
     btnQrTree: document.getElementById('btnQrTree'),
     btnShareTree: document.getElementById('btnShareTree'),
     btnEditTree: document.getElementById('btnEditTree'),
     btnDeleteTree: document.getElementById('btnDeleteTree'),
+
+    rssModal: document.getElementById('rssModal'),
+    rssCountTag: document.getElementById('rssCountTag'),
+    rssUrlText: document.getElementById('rssUrlText'),
+    btnCopyRssUrl: document.getElementById('btnCopyRssUrl'),
+    linkOpenRss: document.getElementById('linkOpenRss'),
+    rssFeedList: document.getElementById('rssFeedList'),
+    rssPager: document.getElementById('rssPager'),
+    btnRssPrev: document.getElementById('btnRssPrev'),
+    btnRssNext: document.getElementById('btnRssNext'),
+    rssPageLabel: document.getElementById('rssPageLabel'),
+    btnRefreshForest: document.getElementById('btnRefreshForest'),
+
+    publishModal: document.getElementById('publishModal'),
+    publishModalTitle: document.getElementById('publishModalTitle'),
+    publishModalDesc: document.getElementById('publishModalDesc'),
+    linkGithubPublish: document.getElementById('linkGithubPublish'),
+    publishBtnLabel: document.getElementById('publishBtnLabel'),
 
     qrModal: document.getElementById('qrModal'),
     qrOwnerName: document.getElementById('qrOwnerName'),
@@ -427,8 +339,7 @@
   }
 
   function verifyLocalPinHash(pin, storedHash) {
-    if (!storedHash) return true;
-    if (!pin) return false;
+    if (!storedHash || !pin) return false;
     const parts = String(storedHash).split('$');
     if (parts.length !== 3 || parts[0] !== 'sha256') return false;
     return sha256Hex(`${parts[1]}:${pin}`) === parts[2];
@@ -1532,8 +1443,21 @@
     const apiBase = ((savedCfg && savedCfg.apiBaseUrl) || fileCfg.apiBaseUrl || '')
       .trim()
       .replace(/\/+$/, '');
+    const ghCfg = fileCfg.github || {};
+    const githubOwner = String(ghCfg.owner || '').trim();
+    const githubRepo = String(ghCfg.repo || '').trim();
+    const githubBranch = String(ghCfg.branch || 'main').trim();
+    const githubSiteUrl = String(ghCfg.siteUrl || '').trim().replace(/\/+$/, '');
 
-    return { supabaseUrl: sbUrl, supabaseKey: sbKey, apiBaseUrl: apiBase };
+    return {
+      supabaseUrl: sbUrl,
+      supabaseKey: sbKey,
+      apiBaseUrl: apiBase,
+      githubOwner,
+      githubRepo,
+      githubBranch,
+      githubSiteUrl
+    };
   }
 
   function normalizeTreeRecord(raw) {
@@ -1550,38 +1474,10 @@
       note: raw.note || '',
       hasPin: Boolean(raw.hasPin ?? raw.has_pin ?? raw.pinHash),
       pinHash: raw.pinHash || undefined,
+      githubAuthor: raw.githubAuthor || undefined,
+      _pending: Boolean(raw._pending),
       plantedAt: raw.plantedAt ?? raw.planted_at ?? new Date().toISOString()
     };
-  }
-
-  function clampTreesToGrid(trees) {
-    const used = new Set();
-    let changed = false;
-    const out = [];
-    for (const t of trees) {
-      let r = t.row;
-      let c = t.col;
-      if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) {
-        r = Math.max(0, Math.min(GRID_SIZE - 1, Math.round(r) + 4));
-        c = Math.max(0, Math.min(GRID_SIZE - 1, Math.round(c) + 4));
-        changed = true;
-      }
-      if (used.has(plotKey(r, c))) {
-        let found = null;
-        for (let rr = 0; rr < GRID_SIZE && !found; rr++) {
-          for (let cc = 0; cc < GRID_SIZE && !found; cc++) {
-            if (!used.has(plotKey(rr, cc))) found = { r: rr, c: cc };
-          }
-        }
-        if (!found) continue;
-        r = found.r;
-        c = found.c;
-        changed = true;
-      }
-      used.add(plotKey(r, c));
-      out.push({ ...t, row: r, col: c });
-    }
-    return { trees: out, changed };
   }
 
   function supabaseHeaders() {
@@ -1624,15 +1520,195 @@
     );
   }
 
+  async function fetchGithubForestTrees() {
+    const res = await fetch(`./data/trees.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`Orman verisi okunamadı (${res.status})`);
+    const data = await res.json();
+    const list = Array.isArray(data) ? data : data && Array.isArray(data.trees) ? data.trees : [];
+    return list
+      .filter((t) => t && !SEED_ID_RE.test(String(t.id || '')))
+      .map((t) => normalizeTreeRecord({ ...t, _pending: false }));
+  }
+
+  function loadPendingTrees() {
+    try {
+      const raw = localStorage.getItem(PENDING_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((t) => t && !SEED_ID_RE.test(String(t.id || '')))
+        .map((t) => normalizeTreeRecord({ ...t, _pending: true }));
+    } catch {
+      return [];
+    }
+  }
+
+  function savePendingTrees(list) {
+    try {
+      const clean = list.filter((t) => t && t._pending).map((t) => ({ ...t, _pending: true }));
+      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify(clean));
+    } catch {
+      // ignore
+    }
+  }
+
+  function mergePublishedAndPending(published) {
+    const pubIds = new Set(published.map((t) => t.id));
+    const pubPlots = new Set(published.map((t) => plotKey(t.row, t.col)));
+    const pending = loadPendingTrees().filter(
+      (t) => !pubIds.has(t.id) && !pubPlots.has(plotKey(t.row, t.col))
+    );
+    savePendingTrees(pending);
+    return [...published, ...pending];
+  }
+
+  function buildGithubIssueUrl(action, data) {
+    const owner = state.github.owner;
+    const repo = state.github.repo;
+    if (!owner || !repo) return '';
+
+    let label = 'jungle-tree';
+    let title = `[Jungle:Plant] ${data.ownerName || 'Fidan'} (${data.col ?? 0}, ${data.row ?? 0})`;
+    let payload = {};
+    let intro = 'Jungle Web Ormanı yeni fidan kaydı (aşağıdaki "Submit new issue" butonuna tıklayın):';
+
+    if (action === 'plant') {
+      payload = {
+        id: data.id,
+        row: data.row,
+        col: data.col,
+        species: data.species,
+        ownerName: data.ownerName,
+        treeTitle: data.treeTitle || '',
+        website: data.website || '',
+        email: data.email || '',
+        note: data.note || ''
+      };
+      if (data.pinHash) payload.pinHash = data.pinHash;
+    } else if (action === 'edit') {
+      label = 'jungle-edit';
+      title = `[Jungle:Edit] ${data.ownerName || 'Ağaç'} (${String(data.id || '').slice(0, 8)})`;
+      intro = 'Jungle Web Ormanı PIN korumalı ağaç güncelleme isteği:';
+      payload = {
+        id: data.id,
+        species: data.species,
+        ownerName: data.ownerName,
+        treeTitle: data.treeTitle || '',
+        website: data.website || '',
+        email: data.email || '',
+        note: data.note || ''
+      };
+      if (data.newPinHash) payload.newPinHash = data.newPinHash;
+    } else if (action === 'delete') {
+      label = 'jungle-delete';
+      title = `[Jungle:Delete] ${data.ownerName || 'Ağaç'} (${String(data.id || '').slice(0, 8)})`;
+      intro = 'Jungle Web Ormanı PIN korumalı ağaç silme isteği:';
+      payload = { id: data.id };
+    }
+
+    const body = `${intro}\n\n\`\`\`json\n${JSON.stringify(payload, null, 2)}\n\`\`\`\n`;
+    const params = new URLSearchParams({ labels: label, title, body });
+    return `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/new?${params.toString()}`;
+  }
+
+  function openPublishModal(action, data) {
+    const href = buildGithubIssueUrl(action, data);
+    if (!href) return;
+    if (action === 'plant') {
+      dom.publishModalTitle.textContent = 'Herkesle & RSS ile Yayınla';
+      dom.publishModalDesc.textContent = data.website
+        ? "Fidanınız ve web siteniz tüm ziyaretçilere açılıp RSS akışına eklensin diye GitHub'da onaylayın."
+        : "Fidanınızın tüm ziyaretçiler tarafından görülmesi için GitHub'da onaylayın.";
+      dom.publishBtnLabel.textContent = "GitHub'da Yayınla";
+    } else if (action === 'edit') {
+      dom.publishModalTitle.textContent = 'Güncellemeyi Yayınla';
+      dom.publishModalDesc.textContent = "PIN doğrulandı. Değişikliğin herkese ve RSS akışına yansıması için GitHub'da onaylayın.";
+      dom.publishBtnLabel.textContent = "GitHub'da Onayla";
+    } else {
+      dom.publishModalTitle.textContent = 'Silme İşlemini Onayla';
+      dom.publishModalDesc.textContent = "PIN doğrulandı. Ağacın paylaşılan ormandan ve RSS akışından kaldırılması için GitHub'da onaylayın.";
+      dom.publishBtnLabel.textContent = "GitHub'da Sil";
+    }
+    dom.linkGithubPublish.href = href;
+    openModal(dom.publishModal);
+  }
+
+  async function refreshSharedForest(showFeedback = false) {
+    if (state.storageMode === 'local') {
+      if (showFeedback) showToast('Yerel mod aktif');
+      return;
+    }
+    try {
+      const prevIds = new Set(state.trees.filter((t) => !t._pending).map((t) => t.id));
+      let fresh = [];
+      if (state.storageMode === 'supabase') {
+        fresh = await fetchSupabaseTrees(state.supabase.url, state.supabase.anonKey);
+      } else if (state.storageMode === 'server') {
+        fresh = await fetchServerTrees(state.apiBaseUrl);
+      } else if (state.storageMode === 'github') {
+        const published = await fetchGithubForestTrees();
+        fresh = mergePublishedAndPending(published);
+      }
+      state.lastSyncAt = Date.now();
+      const addedCount = fresh.filter((t) => !t._pending && !prevIds.has(t.id)).length;
+      const changed =
+        fresh.length !== state.trees.length ||
+        addedCount > 0 ||
+        JSON.stringify(fresh.map((t) => [t.id, t.ownerName, t.website, t.species, t._pending])) !==
+          JSON.stringify(state.trees.map((t) => [t.id, t.ownerName, t.website, t.species, t._pending]));
+
+      if (changed) {
+        state.trees = fresh;
+        renderForest(true);
+        if (!dom.directoryModal.classList.contains('hidden')) renderDirectory();
+        if (!dom.rssModal.classList.contains('hidden')) renderRssModal();
+        if (addedCount > 0) {
+          showToast(addedCount === 1 ? '1 yeni ağaç ormana katıldı' : `${addedCount} yeni ağaç ormana katıldı`);
+        } else if (showFeedback) {
+          showToast('Orman güncellendi');
+        }
+      } else if (showFeedback) {
+        showToast('Orman güncel');
+      }
+    } catch {
+      if (showFeedback) showToast('Güncellenemedi');
+    }
+  }
+
+  let forestPollTimer = null;
+
+  function startForestPolling() {
+    if (forestPollTimer || state.storageMode === 'local') return;
+    forestPollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refreshSharedForest(false);
+      }
+    }, 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - state.lastSyncAt > 30000) {
+        refreshSharedForest(false);
+      }
+    });
+  }
+
   async function initStorage() {
     const cfg = getEffectiveConfig();
     state.supabase = { url: cfg.supabaseUrl, anonKey: cfg.supabaseKey };
     state.apiBaseUrl = cfg.apiBaseUrl;
+    state.github = {
+      owner: cfg.githubOwner,
+      repo: cfg.githubRepo,
+      branch: cfg.githubBranch,
+      siteUrl: cfg.githubSiteUrl
+    };
 
     if (cfg.supabaseUrl && cfg.supabaseKey) {
       try {
         state.trees = await fetchSupabaseTrees(cfg.supabaseUrl, cfg.supabaseKey);
         state.storageMode = 'supabase';
+        state.lastSyncAt = Date.now();
+        startForestPolling();
         return;
       } catch {
         // Fallback silently
@@ -1643,6 +1719,21 @@
       try {
         state.trees = await fetchServerTrees(cfg.apiBaseUrl);
         state.storageMode = 'server';
+        state.lastSyncAt = Date.now();
+        startForestPolling();
+        return;
+      } catch {
+        // Fallback
+      }
+    }
+
+    if (isStaticHostingOrigin() && window.location.protocol.startsWith('http') && cfg.githubOwner && cfg.githubRepo) {
+      try {
+        const published = await fetchGithubForestTrees();
+        state.trees = mergePublishedAndPending(published);
+        state.storageMode = 'github';
+        state.lastSyncAt = Date.now();
+        startForestPolling();
         return;
       } catch {
         // Fallback to localStorage
@@ -1651,11 +1742,26 @@
 
     state.storageMode = 'local';
     try {
-      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+      const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          state.trees = parsed.map(normalizeTreeRecord);
+        if (Array.isArray(parsed)) {
+          state.trees = parsed
+            .filter((t) => t && !SEED_ID_RE.test(String(t.id || '')))
+            .map(normalizeTreeRecord);
+          return;
+        }
+      }
+      // Migrate non-seed user trees from legacy storage keys (strip default seeded trees)
+      for (const legacyKey of LEGACY_STORAGE_KEYS) {
+        const legacyRaw = localStorage.getItem(legacyKey);
+        if (!legacyRaw) continue;
+        const parsed = JSON.parse(legacyRaw);
+        if (Array.isArray(parsed)) {
+          state.trees = parsed
+            .filter((t) => t && !SEED_ID_RE.test(String(t.id || '')))
+            .map(normalizeTreeRecord);
+          saveLocalTrees();
           return;
         }
       }
@@ -1663,7 +1769,7 @@
       // ignore
     }
 
-    state.trees = SEED_TREES.map(normalizeTreeRecord);
+    state.trees = [];
     saveLocalTrees();
   }
 
@@ -1708,7 +1814,10 @@
 
     const tree = getTreeById(treeId);
     if (!tree) throw new Error('Bulunamadı');
-    if (tree.pinHash && !verifyLocalPinHash(cleanPin, tree.pinHash)) {
+    if (!tree.hasPin || !tree.pinHash) {
+      throw new Error('Yalnızca PIN tanımlı ağaçlarda işlem yapılabilir');
+    }
+    if (!verifyLocalPinHash(cleanPin, tree.pinHash)) {
       throw new Error('PIN hatalı');
     }
     return true;
@@ -1771,11 +1880,57 @@
       return normalizeTreeRecord(payload.tree);
     }
 
+    if (state.storageMode === 'github') {
+      if (isEdit) {
+        const idx = state.trees.findIndex((t) => t.id === tree.id);
+        if (idx === -1) throw new Error('Bulunamadı');
+        const existing = state.trees[idx];
+        if (!existing.hasPin || !existing.pinHash) {
+          throw new Error('Yalnızca PIN tanımlı ağaçlar düzenlenebilir');
+        }
+        if (!verifyLocalPinHash(currentPin, existing.pinHash)) {
+          throw new Error('PIN hatalı');
+        }
+        const nextPinHash = newPin ? createLocalPinHash(newPin) : existing.pinHash;
+        const updated = normalizeTreeRecord({
+          ...existing,
+          ...tree,
+          pinHash: nextPinHash,
+          hasPin: true,
+          _pending: Boolean(existing._pending)
+        });
+        state.trees[idx] = updated;
+        if (existing._pending) {
+          savePendingTrees(state.trees);
+        } else {
+          updated._githubPublishAction = 'edit';
+          updated._newPinHash = newPin ? nextPinHash : '';
+        }
+        return updated;
+      } else {
+        const pinHash = newPin ? createLocalPinHash(newPin) : undefined;
+        const created = normalizeTreeRecord({
+          ...tree,
+          island: 'meadow',
+          pinHash,
+          hasPin: Boolean(pinHash),
+          _pending: true
+        });
+        state.trees.push(created);
+        savePendingTrees(state.trees);
+        created._githubPublishAction = 'plant';
+        return created;
+      }
+    }
+
     if (isEdit) {
       const idx = state.trees.findIndex((t) => t.id === tree.id);
       if (idx === -1) throw new Error('Bulunamadı');
       const existing = state.trees[idx];
-      if (existing.pinHash && !verifyLocalPinHash(currentPin, existing.pinHash)) {
+      if (!existing.hasPin || !existing.pinHash) {
+        throw new Error('Yalnızca PIN tanımlı ağaçlar düzenlenebilir');
+      }
+      if (!verifyLocalPinHash(currentPin, existing.pinHash)) {
         throw new Error('PIN hatalı');
       }
       const nextPinHash = newPin ? createLocalPinHash(newPin) : existing.pinHash;
@@ -1823,11 +1978,23 @@
 
     const existing = getTreeById(treeId);
     if (!existing) throw new Error('Bulunamadı');
-    if (existing.pinHash && !verifyLocalPinHash(cleanPin, existing.pinHash)) {
+    if (!existing.hasPin || !existing.pinHash) {
+      throw new Error('Yalnızca PIN tanımlı ağaçlar silinebilir');
+    }
+    if (!verifyLocalPinHash(cleanPin, existing.pinHash)) {
       throw new Error('PIN hatalı');
+    }
+    if (state.storageMode === 'github') {
+      if (existing._pending) {
+        state.trees = state.trees.filter((t) => t.id !== treeId);
+        savePendingTrees(state.trees);
+        return { deletedLocally: true };
+      }
+      return { githubDeleteTarget: existing };
     }
     state.trees = state.trees.filter((t) => t.id !== treeId);
     saveLocalTrees();
+    return { deletedLocally: true };
   }
 
   // =========================================================
@@ -1902,7 +2069,7 @@
       dom.inputNote.value = '';
       dom.inputPin.value = '';
       dom.pinFieldLabel.textContent = 'PIN';
-      dom.inputPin.placeholder = '4-16 hane (isteğe bağlı)';
+      dom.inputPin.placeholder = '4-16 hane (düzenle/sil için)';
     }
 
     renderSpeciesPicker();
@@ -1975,7 +2142,7 @@
     dom.btnSubmitPlant.disabled = true;
     try {
       const saved = await apiSaveTree(payload, isEdit, { pin: verifiedPin, newPin });
-      if (state.storageMode !== 'local') {
+      if (state.storageMode !== 'local' && state.storageMode !== 'github') {
         if (isEdit) {
           const idx = state.trees.findIndex((t) => t.id === saved.id);
           if (idx !== -1) state.trees[idx] = saved;
@@ -1989,6 +2156,16 @@
       renderForest();
       SoundEngine.playTone('plant');
       showToast(isEdit ? 'Güncellendi' : `${ownerName} dikildi`);
+      if (state.storageMode === 'github' && saved._githubPublishAction) {
+        const publishAction = saved._githubPublishAction;
+        const publishPayload =
+          publishAction === 'edit'
+            ? { ...saved, newPinHash: saved._newPinHash || '' }
+            : saved;
+        delete saved._githubPublishAction;
+        delete saved._newPinHash;
+        openPublishModal(publishAction, publishPayload);
+      }
     } catch (err) {
       showFormError(err.message || 'Hata oluştu.');
     } finally {
@@ -2042,12 +2219,16 @@
         closeModal(dom.detailModal);
         openPlantModal(tree.row, tree.col, tree, pin);
       } else if (pending.action === 'delete') {
-        await apiDeleteTree(tree.id, pin);
+        const res = await apiDeleteTree(tree.id, pin);
         closeModal(dom.pinModal);
         closeModal(dom.detailModal);
-        renderForest();
-        SoundEngine.playTone('delete');
-        showToast('Silindi');
+        if (res && res.githubDeleteTarget) {
+          openPublishModal('delete', res.githubDeleteTarget);
+        } else {
+          renderForest();
+          SoundEngine.playTone('delete');
+          showToast('Silindi');
+        }
       }
       state.pendingPinAction = null;
     } catch (err) {
@@ -2109,7 +2290,84 @@
     }
 
     dom.detailDate.textContent = formatDateTR(tree.plantedAt);
+
+    const canModify = Boolean(tree.hasPin);
+    dom.btnEditTree.classList.toggle('hidden', !canModify);
+    dom.btnDeleteTree.classList.toggle('hidden', !canModify);
+    dom.detailActions.classList.toggle('readonly', !canModify);
+    dom.detailPublishBanner.classList.toggle('hidden', !(state.storageMode === 'github' && tree._pending));
+
     openModal(dom.detailModal);
+  }
+
+  // =========================================================
+  // Dynamic RSS Feed Modal (Zero Scroll, Paginated)
+  // =========================================================
+  function getRssFeedUrl() {
+    if (state.storageMode === 'server' && state.apiBaseUrl) {
+      return `${state.apiBaseUrl}/rss.xml`;
+    }
+    if (window.location.protocol.startsWith('http')) {
+      return new URL('./rss.xml', window.location.href).href;
+    }
+    if (state.github.siteUrl) {
+      return `${state.github.siteUrl}/rss.xml`;
+    }
+    return './rss.xml';
+  }
+
+  function renderRssModal() {
+    const feedUrl = getRssFeedUrl();
+    dom.rssUrlText.textContent = feedUrl;
+    dom.linkOpenRss.href = feedUrl;
+
+    const webTrees = state.trees
+      .filter((t) => t.website && /^https?:\/\//i.test(t.website))
+      .sort((a, b) => new Date(b.plantedAt).getTime() - new Date(a.plantedAt).getTime());
+
+    dom.rssCountTag.textContent = `${webTrees.length} site`;
+
+    const perPage = window.innerWidth <= 520 ? 4 : 5;
+    const totalPages = Math.max(1, Math.ceil(webTrees.length / perPage));
+    if (state.rssPage > totalPages) state.rssPage = totalPages;
+    if (state.rssPage < 1) state.rssPage = 1;
+
+    if (webTrees.length === 0) {
+      dom.rssFeedList.innerHTML = '<div class="search-empty">Henüz web sitesi eklenmedi</div>';
+      dom.rssPager.classList.add('hidden');
+      return;
+    }
+
+    const start = (state.rssPage - 1) * perPage;
+    const pageItems = webTrees.slice(start, start + perPage);
+
+    dom.rssFeedList.innerHTML = '';
+    pageItems.forEach((tree) => {
+      const sp = window.getSpeciesById(tree.species);
+      const row = document.createElement('div');
+      row.className = 'rss-item';
+      const titleText = tree.treeTitle ? `${tree.treeTitle} — ${tree.ownerName}` : tree.ownerName;
+      const statusText = tree._pending ? 'Taslak' : formatDateTR(tree.plantedAt);
+      row.innerHTML = `
+        ${sp.svg(30)}
+        <div class="rss-item-main">
+          <div class="rss-item-title">${escapeHtml(titleText)}</div>
+          <div class="rss-item-meta">${escapeHtml(displayDomain(tree.website))} · ${escapeHtml(statusText)}</div>
+        </div>
+        <a class="visit-chip" href="${escapeHtml(tree.website)}" target="_blank" rel="noopener noreferrer">Aç</a>
+      `;
+      row.querySelector('.rss-item-main').addEventListener('click', () => {
+        closeModal(dom.rssModal);
+        focusOnPlot(tree.row, tree.col);
+        setTimeout(() => openDetailModal(tree), 300);
+      });
+      dom.rssFeedList.appendChild(row);
+    });
+
+    dom.rssPager.classList.toggle('hidden', totalPages <= 1);
+    dom.rssPageLabel.textContent = `${state.rssPage} / ${totalPages}`;
+    dom.btnRssPrev.disabled = state.rssPage <= 1;
+    dom.btnRssNext.disabled = state.rssPage >= totalPages;
   }
 
   // =========================================================
@@ -2277,7 +2535,7 @@
           plantedAt: item.plantedAt || new Date().toISOString()
         };
         const saved = await apiSaveTree(newTree, false);
-        if (state.storageMode !== 'local') state.trees.push(saved);
+        if (state.storageMode !== 'local' && state.storageMode !== 'github') state.trees.push(saved);
         state.treeMap.set(plotKey(row, col), saved);
         count++;
       }
@@ -2503,7 +2761,10 @@
   }
 
   function visitRandomTree() {
-    if (state.trees.length === 0) return;
+    if (state.trees.length === 0) {
+      showToast('Orman henüz boş');
+      return;
+    }
     const tree = state.trees[Math.floor(Math.random() * state.trees.length)];
     focusOnPlot(tree.row, tree.col);
     SoundEngine.playTone('open');
@@ -2535,7 +2796,7 @@
       });
     });
 
-    [dom.plantModal, dom.pinModal, dom.detailModal, dom.directoryModal, dom.qrModal, dom.mixerModal].forEach((backdrop) => {
+    [dom.plantModal, dom.pinModal, dom.detailModal, dom.directoryModal, dom.qrModal, dom.mixerModal, dom.rssModal, dom.publishModal].forEach((backdrop) => {
       backdrop.addEventListener('click', (e) => {
         if (e.target === backdrop) closeModal(backdrop);
       });
@@ -2543,7 +2804,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        [dom.pinModal, dom.qrModal, dom.mixerModal, dom.plantModal, dom.detailModal, dom.directoryModal].forEach((m) => {
+        [dom.publishModal, dom.pinModal, dom.qrModal, dom.mixerModal, dom.rssModal, dom.plantModal, dom.detailModal, dom.directoryModal].forEach((m) => {
           if (!m.classList.contains('hidden')) closeModal(m);
         });
         dom.searchPanel.classList.add('hidden');
@@ -2646,6 +2907,43 @@
       renderDirectory();
     });
 
+    dom.btnRss.addEventListener('click', () => {
+      state.rssPage = 1;
+      renderRssModal();
+      openModal(dom.rssModal);
+      if (state.storageMode !== 'local') refreshSharedForest(false);
+    });
+    dom.btnRssPrev.addEventListener('click', () => {
+      state.rssPage--;
+      renderRssModal();
+    });
+    dom.btnRssNext.addEventListener('click', () => {
+      state.rssPage++;
+      renderRssModal();
+    });
+    dom.btnCopyRssUrl.addEventListener('click', async () => {
+      const feedUrl = getRssFeedUrl();
+      try {
+        await navigator.clipboard.writeText(feedUrl);
+        showToast('RSS adresi kopyalandı');
+      } catch {
+        showToast(feedUrl);
+      }
+    });
+    dom.btnRefreshForest.addEventListener('click', () => {
+      refreshSharedForest(true);
+    });
+    dom.btnPublishPending.addEventListener('click', () => {
+      const tree = getTreeById(state.activeTreeId);
+      if (!tree) return;
+      closeModal(dom.detailModal);
+      openPublishModal('plant', tree);
+    });
+    dom.linkGithubPublish.addEventListener('click', () => {
+      closeModal(dom.publishModal);
+      showToast("GitHub'da onayladıktan sonra kısa sürede yayına girer");
+    });
+
     dom.btnTheme.addEventListener('click', () => {
       if (state.autoSync) setAutoSync(false, false);
       applyTheme(state.themeIndex + 1);
@@ -2745,31 +3043,21 @@
     dom.btnEditTree.addEventListener('click', () => {
       const tree = getTreeById(state.activeTreeId);
       if (!tree) return;
-      if (tree.hasPin) {
-        openPinModal(tree, 'edit');
-      } else {
-        closeModal(dom.detailModal);
-        openPlantModal(tree.row, tree.col, tree, '');
-      }
-    });
-
-    dom.btnDeleteTree.addEventListener('click', async () => {
-      const tree = getTreeById(state.activeTreeId);
-      if (!tree) return;
-      if (tree.hasPin) {
-        openPinModal(tree, 'delete');
+      if (!tree.hasPin) {
+        showToast('Yalnızca PIN tanımlı ağaçlar düzenlenebilir');
         return;
       }
-      if (!window.confirm(`${tree.ownerName} silinsin mi?`)) return;
-      try {
-        await apiDeleteTree(tree.id, '');
-        closeModal(dom.detailModal);
-        renderForest();
-        SoundEngine.playTone('delete');
-        showToast('Silindi');
-      } catch (err) {
-        showToast(err.message || 'Silinemedi');
+      openPinModal(tree, 'edit');
+    });
+
+    dom.btnDeleteTree.addEventListener('click', () => {
+      const tree = getTreeById(state.activeTreeId);
+      if (!tree) return;
+      if (!tree.hasPin) {
+        showToast('Yalnızca PIN tanımlı ağaçlar silinebilir');
+        return;
       }
+      openPinModal(tree, 'delete');
     });
 
     dom.btnExportJson.addEventListener('click', exportForestJson);

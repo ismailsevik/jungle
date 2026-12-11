@@ -1,22 +1,28 @@
 /**
  * Jungle — Web Ormanı
- * Yayınlama & Bulut Depolama Yapılandırması
+ * Yayınlama, Paylaşılan Orman & RSS Yapılandırması
  *
  * Depolama önceliği:
- *  1) Supabase (burada veya uygulama içi Bulut Ayarları ekranında tanımlıysa)
- *  2) Python Sunucu API (apiBaseUrl veya aynı alan adındaki /api/trees)
- *  3) Tarayıcı LocalStorage (çevrimdışı / doğrudan index.html açıldığında)
+ *  1) Supabase (burada veya yerel yapılandırmada tanımlıysa)
+ *  2) Python Sunucu API (apiBaseUrl veya yerel /api/trees)
+ *  3) GitHub Pages Paylaşılan Orman (data/trees.json + GitHub Issues + Dinamik RSS)
+ *  4) Tarayıcı LocalStorage (çevrimdışı / file:// açıldığında)
  */
 window.JUNGLE_CONFIG = {
-  // Statik siteyi (Netlify/GitHub Pages/Vercel) uzak bir Python sunucusuna
-  // (ör. Render/Fly.io/Railway) bağlamak için sunucu adresini girin.
-  // Aynı sunucudan çalışıyorsanız boş ("") bırakın.
+  // Statik siteyi uzak bir Python sunucusuna bağlamak için sunucu adresini girin.
   apiBaseUrl: "",
 
   // Supabase ile sunucusuz ortak veritabanı kullanmak için doldurun.
-  // Şema kurulumu için supabase/schema.sql dosyasını Supabase SQL Editor'da çalıştırın.
   supabase: {
     url: "",
     anonKey: ""
+  },
+
+  // GitHub Pages paylaşılan orman & dinamik RSS ayarları.
+  github: {
+    owner: "ismailsevik",
+    repo: "jungle",
+    branch: "main",
+    siteUrl: "https://ismailsevik.github.io/jungle"
   }
 };

@@ -7,6 +7,7 @@
   <title>Jungle</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="alternate" type="application/rss+xml" title="Jungle — Web Ormanı RSS" href="./rss.xml" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body data-theme="day" data-weather="clear">
@@ -52,6 +53,13 @@
           <rect x="14" y="4" width="7" height="7" rx="1.5" />
           <rect x="3" y="14" width="7" height="7" rx="1.5" />
           <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      </button>
+      <button class="icon-btn" id="btnRss" title="RSS Akışı" aria-label="RSS Akışı">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 11a9 9 0 0 1 9 9" />
+          <path d="M4 4a16 16 0 0 1 16 16" />
+          <circle cx="5" cy="19" r="1.5" />
         </svg>
       </button>
       <button class="icon-btn" id="btnTheme" title="Tema" aria-label="Tema">
@@ -244,7 +252,7 @@
 
           <div class="field">
             <label for="inputPin" id="pinFieldLabel">PIN</label>
-            <input type="password" id="inputPin" maxlength="16" autocomplete="new-password" placeholder="4-16 hane (isteğe bağlı)" />
+            <input type="password" id="inputPin" maxlength="16" autocomplete="new-password" placeholder="4-16 hane (düzenle/sil için)" />
           </div>
         </div>
 
@@ -375,7 +383,19 @@
         </div>
       </div>
 
-      <div class="detail-actions">
+      <div class="publish-banner hidden" id="detailPublishBanner">
+        <span>Yerel taslak · Herkese ve RSS'e ekle</span>
+        <button type="button" class="visit-chip" id="btnPublishPending">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            <polyline points="15 3 21 3 21 9" />
+            <line x1="10" y1="14" x2="21" y2="3" />
+          </svg>
+          Yayınla
+        </button>
+      </div>
+
+      <div class="detail-actions" id="detailActions">
         <button type="button" class="btn-ghost" id="btnQrTree" title="QR Kod">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -616,6 +636,111 @@
       <div class="modal-footer mixer-footer">
         <button type="button" class="btn-ghost" id="btnMixerReset">Sıfırla</button>
         <button type="button" class="btn-primary" data-close="mixerModal">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RSS Feed Modal (Paginated, Zero Scroll) -->
+  <div class="modal-backdrop hidden" id="rssModal" role="dialog" aria-modal="true" aria-labelledby="rssModalTitle">
+    <div class="modal-sheet rss-sheet">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 11a9 9 0 0 1 9 9" />
+            <path d="M4 4a16 16 0 0 1 16 16" />
+            <circle cx="5" cy="19" r="1.5" />
+          </svg>
+          <h2 id="rssModalTitle">RSS Akışı</h2>
+          <span class="pill-tag" id="rssCountTag">0 site</span>
+        </div>
+        <button class="close-btn" data-close="rssModal" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="rss-url-row">
+        <span class="rss-url-text" id="rssUrlText">./rss.xml</span>
+        <button type="button" class="copy-chip" id="btnCopyRssUrl" title="RSS adresini kopyala">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          Kopyala
+        </button>
+        <a class="visit-chip" id="linkOpenRss" href="./rss.xml" target="_blank" rel="noopener noreferrer" title="RSS XML aç">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            <polyline points="15 3 21 3 21 9" />
+            <line x1="10" y1="14" x2="21" y2="3" />
+          </svg>
+          XML
+        </a>
+      </div>
+
+      <div class="rss-list" id="rssFeedList"></div>
+
+      <div class="pager-bar hidden" id="rssPager">
+        <button type="button" class="pager-btn" id="btnRssPrev" aria-label="Önceki">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <span class="pager-label" id="rssPageLabel">1 / 1</span>
+        <button type="button" class="pager-btn" id="btnRssNext" aria-label="Sonraki">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-footer rss-footer">
+        <button type="button" class="btn-ghost" id="btnRefreshForest">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10" />
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+          </svg>
+          <span>Yenile</span>
+        </button>
+        <button type="button" class="btn-primary" data-close="rssModal">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitHub Publish Confirmation Modal (Zero Scroll) -->
+  <div class="modal-backdrop hidden" id="publishModal" role="dialog" aria-modal="true" aria-labelledby="publishModalTitle">
+    <div class="modal-sheet publish-sheet">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 11a9 9 0 0 1 9 9" />
+            <path d="M4 4a16 16 0 0 1 16 16" />
+            <circle cx="5" cy="19" r="1.5" />
+          </svg>
+          <h2 id="publishModalTitle">Herkesle Yayınla</h2>
+        </div>
+        <button class="close-btn" data-close="publishModal" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="publish-desc" id="publishModalDesc">Değişikliğin herkes tarafından görülmesi ve RSS akışına eklenmesi için GitHub kaydını onaylayın.</p>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" data-close="publishModal">Sonra</button>
+        <a class="btn-primary" id="linkGithubPublish" href="#" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            <polyline points="15 3 21 3 21 9" />
+            <line x1="10" y1="14" x2="21" y2="3" />
+          </svg>
+          <span id="publishBtnLabel">GitHub'da Onayla</span>
+        </a>
       </div>
     </div>
   </div>

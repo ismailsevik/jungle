@@ -185,7 +185,7 @@ begin
     return false;
   end if;
   if v_hash = '' then
-    return true;
+    return false;
   end if;
   return v_hash = crypt(trim(coalesce(p_pin, '')), v_hash);
 end;
@@ -225,7 +225,11 @@ begin
     raise exception 'Ağaç bulunamadı.';
   end if;
 
-  if v_rec.pin_hash <> '' and v_rec.pin_hash <> crypt(trim(coalesce(p_pin, '')), v_rec.pin_hash) then
+  if v_rec.pin_hash = '' then
+    raise exception 'Yalnızca PIN tanımlı ağaçlar düzenlenebilir.';
+  end if;
+
+  if v_rec.pin_hash <> crypt(trim(coalesce(p_pin, '')), v_rec.pin_hash) then
     raise exception 'PIN kodu hatalı.';
   end if;
 
@@ -287,7 +291,10 @@ begin
   if not found then
     raise exception 'Ağaç bulunamadı.';
   end if;
-  if v_hash <> '' and v_hash <> crypt(trim(coalesce(p_pin, '')), v_hash) then
+  if v_hash = '' then
+    raise exception 'Yalnızca PIN tanımlı ağaçlar silinebilir.';
+  end if;
+  if v_hash <> crypt(trim(coalesce(p_pin, '')), v_hash) then
     raise exception 'PIN kodu hatalı.';
   end if;
   delete from public.trees where id = p_id;
@@ -299,16 +306,3 @@ grant execute on function public.plant_tree(text, integer, integer, text, text, 
 grant execute on function public.verify_tree_pin(text, text) to anon, authenticated;
 grant execute on function public.update_tree_with_pin(text, text, text, text, text, text, text, text, text) to anon, authenticated;
 grant execute on function public.delete_tree_with_pin(text, text) to anon, authenticated;
-
--- Başlangıç örnek fidanları (10x10 kare orman adası)
-insert into public.trees (id, island, row, col, species, owner_name, tree_title, website, email, note, planted_at)
-values
-  ('seed-1', 'meadow', 2, 3, 'pine', 'Deniz Kaya', 'Kuzey Çamı', 'https://denizkaya.dev', 'deniz@denizkaya.dev', 'Açık kaynak araçlar ve sade arayüzler.', now() - interval '12 days'),
-  ('seed-2', 'meadow', 4, 6, 'oak', 'Mert Aydın', 'Bilge Meşe', 'https://mertaydin.net', 'mert@mertaydin.net', 'Bağımsız oyun geliştiricisi.', now() - interval '4 days'),
-  ('seed-3', 'meadow', 6, 2, 'willow', 'Caner Öz', 'Gölge Söğüt', 'https://caneroz.io', 'caner@caneroz.io', 'Veri görselleştirme ve haritalar.', now() - interval '20 days'),
-  ('seed-4', 'meadow', 2, 7, 'cypress', 'Emre Yıldız', 'Akdeniz Servisi', 'https://emreyildiz.me', 'emre@emreyildiz.me', 'Minimalist bloglar ve tipografi.', now() - interval '10 hours'),
-  ('seed-5', 'meadow', 3, 5, 'sakura', 'Elif Demir', 'Bahar Fidanı', 'https://elifdesign.studio', 'merhaba@elifdesign.studio', 'İllüstrasyon ve dijital ürünler.', now() - interval '6 days'),
-  ('seed-6', 'meadow', 5, 4, 'maple', 'Selin Arslan', 'Sonbahar Yaprağı', 'https://selinarslan.blog', 'selin@selinarslan.blog', 'Kitap notları ve fotoğrafçılık.', now() - interval '6 hours'),
-  ('seed-7', 'meadow', 7, 6, 'palm', 'Zeynep Koç', 'Ege Palmiyesi', 'https://zeynepkoc.art', 'zeynep@zeynepkoc.art', 'Seramik ve dijital sanat atölyesi.', now() - interval '45 minutes'),
-  ('seed-8', 'meadow', 6, 7, 'campfire', 'Orman Kampı', 'Kamp Ateşi', '', '', 'Gece sohbetleri ve sıcak ateş.', now() - interval '2 days')
-on conflict (id) do nothing;

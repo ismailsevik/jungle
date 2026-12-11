@@ -24,10 +24,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Build dynamic RSS feed
+        run: python3 scripts/build_rss.py
+
       - name: Prepare static site
         run: |
-          mkdir -p _site
-          cp index.html styles.css trees.js qr.js config.js app.js favicon.svg manifest.webmanifest .nojekyll _site/
+          mkdir -p _site/data
+          cp index.html styles.css trees.js qr.js config.js app.js favicon.svg manifest.webmanifest .nojekyll rss.xml _site/
+          cp data/trees.json _site/data/trees.json
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

@@ -25,7 +25,9 @@ import re
 import secrets
 import sqlite3
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
+from email.utils import format_datetime
+from html import escape as xml_escape
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -85,21 +87,24 @@ def hash_pin(pin: str) -> str:
 
 
 def verify_pin(pin: str, stored_hash: str) -> bool:
-    if not stored_hash:
-        return True
-    if not pin:
+    if not stored_hash or not pin:
         return False
     parts = stored_hash.split("$")
-    if len(parts) != 3 or parts[0] != "pbkdf2_sha256":
+    if len(parts) != 3:
         return False
-    _, salt, expected = parts
-    try:
-        actual = hashlib.pbkdf2_hmac(
-            "sha256", pin.encode("utf-8"), bytes.fromhex(salt), PBKDF2_ITERATIONS
-        ).hex()
-    except ValueError:
-        return False
-    return hmac.compare_digest(actual, expected)
+    algo, salt, expected = parts
+    if algo == "pbkdf2_sha256":
+        try:
+            actual = hashlib.pbkdf2_hmac(
+                "sha256", pin.encode("utf-8"), bytes.fromhex(salt), PBKDF2_ITERATIONS
+            ).hex()
+        except ValueError:
+            return False
+        return hmac.compare_digest(actual, expected)
+    if algo == "sha256":
+        actual = hashlib.sha256(f"{salt}:{pin}".encode("utf-8")).hexdigest()
+        return hmac.compare_digest(actual, expected)
+    return False
 
 
 def normalize_pin(raw: object) -> tuple[str, str | None]:
@@ -141,134 +146,6 @@ def init_db() -> None:
         else:
             _create_v2_table(conn)
 
-        count = conn.execute("SELECT COUNT(*) FROM trees").fetchone()[0]
-        if count == 0:
-            now = datetime.now(timezone.utc)
-            seeds = [
-                (
-                    "seed-1",
-                    "meadow",
-                    2,
-                    3,
-                    "pine",
-                    "Deniz Kaya",
-                    "Kuzey Çamı",
-                    "https://denizkaya.dev",
-                    "deniz@denizkaya.dev",
-                    "Açık kaynak araçlar ve sade arayüzler.",
-                    "",
-                    (now - timedelta(days=12)).isoformat(),
-                ),
-                (
-                    "seed-2",
-                    "meadow",
-                    4,
-                    6,
-                    "oak",
-                    "Mert Aydın",
-                    "Bilge Meşe",
-                    "https://mertaydin.net",
-                    "mert@mertaydin.net",
-                    "Bağımsız oyun geliştiricisi.",
-                    "",
-                    (now - timedelta(days=4)).isoformat(),
-                ),
-                (
-                    "seed-3",
-                    "meadow",
-                    6,
-                    2,
-                    "willow",
-                    "Caner Öz",
-                    "Gölge Söğüt",
-                    "https://caneroz.io",
-                    "caner@caneroz.io",
-                    "Veri görselleştirme ve haritalar.",
-                    "",
-                    (now - timedelta(days=20)).isoformat(),
-                ),
-                (
-                    "seed-4",
-                    "meadow",
-                    2,
-                    7,
-                    "cypress",
-                    "Emre Yıldız",
-                    "Akdeniz Servisi",
-                    "https://emreyildiz.me",
-                    "emre@emreyildiz.me",
-                    "Minimalist bloglar ve tipografi.",
-                    "",
-                    (now - timedelta(hours=10)).isoformat(),
-                ),
-                (
-                    "seed-5",
-                    "meadow",
-                    3,
-                    5,
-                    "sakura",
-                    "Elif Demir",
-                    "Bahar Fidanı",
-                    "https://elifdesign.studio",
-                    "merhaba@elifdesign.studio",
-                    "İllüstrasyon ve dijital ürünler.",
-                    "",
-                    (now - timedelta(days=6)).isoformat(),
-                ),
-                (
-                    "seed-6",
-                    "meadow",
-                    5,
-                    4,
-                    "maple",
-                    "Selin Arslan",
-                    "Sonbahar Yaprağı",
-                    "https://selinarslan.blog",
-                    "selin@selinarslan.blog",
-                    "Kitap notları ve fotoğrafçılık.",
-                    "",
-                    (now - timedelta(hours=6)).isoformat(),
-                ),
-                (
-                    "seed-7",
-                    "meadow",
-                    7,
-                    6,
-                    "palm",
-                    "Zeynep Koç",
-                    "Ege Palmiyesi",
-                    "https://zeynepkoc.art",
-                    "zeynep@zeynepkoc.art",
-                    "Seramik ve dijital sanat atölyesi.",
-                    "",
-                    (now - timedelta(minutes=45)).isoformat(),
-                ),
-                (
-                    "seed-8",
-                    "meadow",
-                    6,
-                    7,
-                    "campfire",
-                    "Orman Kampı",
-                    "Kamp Ateşi",
-                    "",
-                    "",
-                    "Gece sohbetleri ve sıcak ateş.",
-                    "",
-                    (now - timedelta(days=2)).isoformat(),
-                ),
-            ]
-            conn.executemany(
-                """
-                INSERT INTO trees (
-                    id, island, row, col, species, owner_name,
-                    tree_title, website, email, note, pin_hash, planted_at
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                seeds,
-            )
-
 
 def _create_v2_table(conn: sqlite3.Connection) -> None:
     conn.execute(
@@ -292,6 +169,90 @@ def _create_v2_table(conn: sqlite3.Connection) -> None:
     )
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_trees_island ON trees (island)"
+    )
+
+
+SPECIES_LABELS = {
+    "pine": "Çam",
+    "sakura": "Kiraz Çiçeği",
+    "oak": "Meşe",
+    "maple": "Akçaağaç",
+    "cypress": "Servi",
+    "palm": "Palmiye",
+    "willow": "Söğüt",
+    "cactus": "Çöl Fidanı",
+    "bamboo": "Bambu",
+    "olive": "Zeytin",
+    "baobab": "Baobab",
+    "ginkgo": "Ginkgo",
+    "campfire": "Kamp Ateşi",
+    "lantern": "Taş Fener",
+    "signpost": "Tabela",
+    "pond": "Gölet",
+}
+
+
+def format_rfc2822(iso_str: str) -> str:
+    try:
+        dt = datetime.fromisoformat(str(iso_str).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return format_datetime(dt.astimezone(timezone.utc), usegmt=True)
+    except Exception:
+        return format_datetime(datetime.now(timezone.utc), usegmt=True)
+
+
+def build_rss_xml(trees: list[dict], site_url: str) -> str:
+    base = site_url.rstrip("/")
+    feed_url = f"{base}/rss.xml"
+    now_rfc = format_datetime(datetime.now(timezone.utc), usegmt=True)
+
+    items = []
+    for t in trees:
+        website = (t.get("website") or "").strip()
+        if not website:
+            continue
+        owner = (t.get("ownerName") or "İsimsiz").strip()
+        title_part = (t.get("treeTitle") or "").strip()
+        domain = (urlparse(website).hostname or website).replace("www.", "")
+        item_title = f"{title_part} — {owner}" if title_part else f"{owner} ({domain})"
+        species_label = SPECIES_LABELS.get(t.get("species", "pine"), "Ağaç")
+        note = (t.get("note") or "").strip()
+        tree_link = f"{base}/?tree={t.get('id', '')}"
+        desc_parts = [f"{owner} · {species_label} ({t.get('col', 0)}, {t.get('row', 0)})"]
+        if note:
+            desc_parts.append(note)
+        desc_parts.append(f"Site: {website}")
+        desc_parts.append(f"Ormanda gör: {tree_link}")
+        desc = " | ".join(desc_parts)
+        pub_date = format_rfc2822(t.get("plantedAt", ""))
+        guid = f"jungle:{t.get('id', '')}"
+        items.append(
+            "    <item>\n"
+            f"      <title>{xml_escape(item_title)}</title>\n"
+            f"      <link>{xml_escape(website)}</link>\n"
+            f"      <guid isPermaLink=\"false\">{xml_escape(guid)}</guid>\n"
+            f"      <pubDate>{xml_escape(pub_date)}</pubDate>\n"
+            f"      <category>{xml_escape(species_label)}</category>\n"
+            f"      <description>{xml_escape(desc)}</description>\n"
+            "    </item>"
+        )
+
+    items_xml = ("\n" + "\n".join(items) + "\n") if items else "\n"
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
+        "  <channel>\n"
+        "    <title>Jungle — Web Ormanı</title>\n"
+        f"    <link>{xml_escape(base + '/')}</link>\n"
+        "    <description>Jungle Web Ormanı'na eklenen en yeni blog ve web siteleri.</description>\n"
+        "    <language>tr</language>\n"
+        f"    <lastBuildDate>{xml_escape(now_rfc)}</lastBuildDate>\n"
+        "    <ttl>15</ttl>\n"
+        f'    <atom:link href="{xml_escape(feed_url)}" rel="self" type="application/rss+xml" />'
+        f"{items_xml}"
+        "  </channel>\n"
+        "</rss>\n"
     )
 
 
@@ -450,6 +411,24 @@ class JungleHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path in ("/rss.xml", "/feed.xml"):
+            host = self.headers.get("Host") or "localhost:8080"
+            scheme = self.headers.get("X-Forwarded-Proto") or "http"
+            site_url = f"{scheme}://{host}"
+            with get_db() as conn:
+                rows = conn.execute(
+                    "SELECT * FROM trees WHERE website <> '' ORDER BY planted_at DESC LIMIT 200"
+                ).fetchall()
+            xml_bytes = build_rss_xml([row_to_dict(r) for r in rows], site_url).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self._send_cors_headers()
+            self.send_header("Content-Type", "application/rss+xml; charset=utf-8")
+            self.send_header("Content-Length", str(len(xml_bytes)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(xml_bytes)
+            return
+
         if path == "/api/trees":
             qs = parse_qs(parsed.query)
             raw_room = (qs.get("room") or qs.get("island") or [""])[0].strip()
@@ -497,6 +476,12 @@ class JungleHandler(BaseHTTPRequestHandler):
                 row = conn.execute("SELECT pin_hash FROM trees WHERE id = ?", (tree_id,)).fetchone()
             if not row:
                 self._send_json({"error": "Ağaç bulunamadı."}, HTTPStatus.NOT_FOUND)
+                return
+            if not row["pin_hash"]:
+                self._send_json(
+                    {"error": "Yalnızca PIN tanımlı ağaçlarda işlem yapılabilir."},
+                    HTTPStatus.FORBIDDEN,
+                )
                 return
             if not verify_pin(provided_pin, row["pin_hash"]):
                 self._send_json({"error": "PIN kodu hatalı. Tekrar deneyin."}, HTTPStatus.FORBIDDEN)
@@ -575,7 +560,14 @@ class JungleHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": "Ağaç bulunamadı."}, HTTPStatus.NOT_FOUND)
                 return
 
-            if existing["pin_hash"] and not verify_pin(provided_pin, existing["pin_hash"]):
+            if not existing["pin_hash"]:
+                self._send_json(
+                    {"error": "Yalnızca PIN tanımlı ağaçlar düzenlenebilir."},
+                    HTTPStatus.FORBIDDEN,
+                )
+                return
+
+            if not verify_pin(provided_pin, existing["pin_hash"]):
                 self._send_json(
                     {"error": "Bu ağaç PIN korumalıdır. Düzenlemek için doğru PIN kodunu girin."},
                     HTTPStatus.FORBIDDEN,
@@ -623,7 +615,14 @@ class JungleHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": "Ağaç bulunamadı."}, HTTPStatus.NOT_FOUND)
                 return
 
-            if existing["pin_hash"] and not verify_pin(provided_pin, existing["pin_hash"]):
+            if not existing["pin_hash"]:
+                self._send_json(
+                    {"error": "Yalnızca PIN tanımlı ağaçlar silinebilir."},
+                    HTTPStatus.FORBIDDEN,
+                )
+                return
+
+            if not verify_pin(provided_pin, existing["pin_hash"]):
                 self._send_json(
                     {"error": "Bu ağaç PIN korumalıdır. Silmek için doğru PIN kodunu girin."},
                     HTTPStatus.FORBIDDEN,

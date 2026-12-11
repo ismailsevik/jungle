@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Jungle — Web Ormanı</title>
+    <link>https://ismailsevik.github.io/jungle/</link>
+    <description>Jungle Web Ormanı'na eklenen en yeni blog ve web siteleri.</description>
+    <language>tr</language>
+    <lastBuildDate>Fri, 11 Dec 2026 05:15:00 GMT</lastBuildDate>
+    <ttl>15</ttl>
+    <atom:link href="https://ismailsevik.github.io/jungle/rss.xml" rel="self" type="application/rss+xml" />
+  </channel>
+</rss>

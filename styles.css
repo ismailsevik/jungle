@@ -1332,11 +1332,123 @@ body[data-theme="night"] .badge-lock {
   gap: 6px;
 }
 
+.detail-actions.readonly {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .detail-actions button {
   padding-left: 6px;
   padding-right: 6px;
   font-size: 0.78rem;
   gap: 4px;
+}
+
+.publish-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+body[data-theme="night"] .publish-banner {
+  color: #9be8ba;
+}
+
+/* =========================================================
+   RSS Feed & GitHub Publish Modals (Zero Scroll)
+   ========================================================= */
+.rss-sheet {
+  max-width: 460px;
+}
+
+.rss-url-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  margin-bottom: 10px;
+  border-radius: 11px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-soft);
+  min-width: 0;
+}
+
+.rss-url-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rss-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.rss-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-soft);
+  color: var(--text-main);
+  min-width: 0;
+}
+
+.rss-item-main {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.rss-item-title {
+  font-size: 0.84rem;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rss-item-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rss-footer {
+  justify-content: space-between;
+}
+
+.publish-sheet {
+  max-width: 360px;
+}
+
+.publish-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+a.btn-primary {
+  text-decoration: none;
 }
 
 /* =========================================================

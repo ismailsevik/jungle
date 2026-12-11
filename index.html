@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#3c7a57" />
+  <title>Jungle</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-theme="day" data-weather="clear">
+  <!-- Infinite Checkered Isometric Square Forest Viewport -->
+  <main class="forest-viewport" id="forestViewport">
+    <canvas class="grid-canvas" id="gridCanvas"></canvas>
+    <div class="trees-layer" id="treesLayer" aria-label="Orman alanı"></div>
+    <canvas class="weather-canvas" id="weatherCanvas" aria-hidden="true"></canvas>
+  </main>
+
+  <!-- Top HUD -->
+  <header class="hud-top">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3L6 12h4l-5 7h14l-5-7h4L12 3z" />
+          <line x1="12" y1="19" x2="12" y2="22" />
+        </svg>
+      </div>
+      <h1>Jungle</h1>
+      <div class="hud-count" title="Ağaç sayısı">
+        <span class="stat-dot"></span>
+        <span id="treeCountLabel">0</span>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="icon-btn" id="btnSearchToggle" title="Ara" aria-label="Ara">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="20" y1="20" x2="16.2" y2="16.2" />
+        </svg>
+      </button>
+      <button class="icon-btn" id="btnRandomTree" title="Rastgele" aria-label="Rastgele ağaç">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="15.8 8.2 13.6 13.6 8.2 15.8 10.4 10.4 15.8 8.2" />
+        </svg>
+      </button>
+      <button class="icon-btn" id="btnDirectory" title="Rehber" aria-label="Rehber">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="7" height="7" rx="1.5" />
+          <rect x="14" y="4" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      </button>
+      <button class="icon-btn" id="btnTheme" title="Tema" aria-label="Tema">
+        <svg id="themeIcon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4.5" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        </svg>
+      </button>
+      <button class="icon-btn" id="btnSound" title="Ses" aria-label="Ses">
+        <svg id="soundIcon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Compact Weather / Season Bar (Outlined SVG Only) -->
+  <nav class="weather-bar" id="weatherBar" aria-label="Hava durumu ve mevsim">
+    <button type="button" class="weather-btn active" data-weather="clear" title="Açık" aria-label="Açık">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+      </svg>
+    </button>
+    <button type="button" class="weather-btn" data-weather="rain" title="Yağmur" aria-label="Yağmur">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+        <path d="M8 19v2M12 17v4M16 19v2" />
+      </svg>
+    </button>
+    <button type="button" class="weather-btn" data-weather="storm" title="Fırtına" aria-label="Fırtına">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973" />
+        <path d="m13 12-3 5h4l-3 5" />
+      </svg>
+    </button>
+    <button type="button" class="weather-btn" data-weather="autumn" title="Sonbahar" aria-label="Sonbahar">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+        <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+      </svg>
+    </button>
+    <button type="button" class="weather-btn" data-weather="snow" title="Kar" aria-label="Kar">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <line x1="12" y1="2" x2="12" y2="22" />
+        <path d="m20 16-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4" />
+      </svg>
+    </button>
+    <button type="button" class="weather-btn" data-weather="blossom" title="Bahar" aria-label="Bahar">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="2.5" />
+        <path d="M12 2a3 3 0 0 1 3 3c0 1.4-.9 2.6-2 3.2A3 3 0 0 1 17 5a3 3 0 0 1 2 5.2c-1 .8-2.2 1-3.2.8A3 3 0 0 1 19 15a3 3 0 0 1-5 2.2c-.8-1-1-2.2-.8-3.2A3 3 0 0 1 12 22a3 3 0 0 1-3-3c0-1.4.9-2.6 2-3.2A3 3 0 0 1 7 19a3 3 0 0 1-2-5.2c1-.8 2.2-1 3.2-.8A3 3 0 0 1 5 9a3 3 0 0 1 5-2.2c.8 1 1 2.2.8 3.2A3 3 0 0 1 12 2Z" />
+      </svg>
+    </button>
+    <span class="weather-sep" aria-hidden="true"></span>
+    <button type="button" class="weather-tool-btn" id="btnAutoSync" title="Canlı saat &amp; hava" aria-label="Canlı saat ve hava">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <polyline points="12 7 12 12 15.5 14" />
+      </svg>
+    </button>
+    <button type="button" class="weather-tool-btn" id="btnMixer" title="Ses mikseri" aria-label="Ses mikseri">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="4" y1="21" x2="4" y2="14" />
+        <line x1="4" y1="10" x2="4" y2="3" />
+        <line x1="12" y1="21" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12" y2="3" />
+        <line x1="20" y1="21" x2="20" y2="16" />
+        <line x1="20" y1="12" x2="20" y2="3" />
+        <line x1="2" y1="14" x2="6" y2="14" />
+        <line x1="10" y1="8" x2="14" y2="8" />
+        <line x1="18" y1="16" x2="22" y2="16" />
+      </svg>
+    </button>
+  </nav>
+
+  <!-- Quick Search Popover (No Scroll — Max 5 Results) -->
+  <div class="search-bar-panel hidden" id="searchPanel">
+    <div class="search-input-wrap">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="7" />
+        <line x1="20" y1="20" x2="16.2" y2="16.2" />
+      </svg>
+      <input type="search" id="searchInput" placeholder="İsim, site, tür..." autocomplete="off" />
+      <button class="clear-search-btn hidden" id="btnClearSearch" aria-label="Temizle">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+
+  <!-- Bottom Floating Controls -->
+  <div class="hud-bottom">
+    <div class="zoom-controls">
+      <button class="zoom-btn" id="btnZoomIn" title="Yakınlaştır" aria-label="Yakınlaştır">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+      </button>
+      <button class="zoom-btn" id="btnZoomReset" title="Merkez (0, 0)" aria-label="Merkeze dön">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="7" />
+          <line x1="12" y1="2" x2="12" y2="5" />
+          <line x1="12" y1="19" x2="12" y2="22" />
+          <line x1="2" y1="12" x2="5" y2="12" />
+          <line x1="19" y1="12" x2="22" y2="12" />
+        </svg>
+      </button>
+      <button class="zoom-btn" id="btnZoomOut" title="Uzaklaştır" aria-label="Uzaklaştır">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="coord-pill" id="coordLabel" title="Konum">4, 4</div>
+
+    <button class="primary-fab" id="btnQuickPlant">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 20h10" />
+        <path d="M12 20v-8" />
+        <path d="M12 12c0-4.5 3.5-7 7-7 0 4.5-2.5 7-7 7Z" />
+        <path d="M12 14c0-3.5-2.8-6-6-6 0 3.5 2 6 6 6Z" />
+      </svg>
+      <span>Fidan Dik</span>
+    </button>
+  </div>
+
+  <!-- Plant / Edit Tree Modal (Compact, Zero Scroll) -->
+  <div class="modal-backdrop hidden" id="plantModal" role="dialog" aria-modal="true" aria-labelledby="plantModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <h2 id="plantModalTitle">Fidan Dik</h2>
+          <span class="pill-tag" id="plantPlotSubtitle">0, 0</span>
+        </div>
+        <button class="close-btn" data-close="plantModal" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="plantForm" class="plant-form" novalidate>
+        <input type="hidden" id="formTreeId" />
+        <input type="hidden" id="formRow" />
+        <input type="hidden" id="formCol" />
+        <input type="hidden" id="formVerifiedPin" />
+
+        <div class="category-tabs" id="categoryTabs" role="tablist">
+          <button type="button" class="cat-tab active" data-cat="tree" role="tab">Ağaçlar</button>
+          <button type="button" class="cat-tab" data-cat="object" role="tab">Objeler</button>
+        </div>
+
+        <div class="species-grid" id="speciesGrid"></div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="inputName">Ad Soyad <span class="req">*</span></label>
+            <input type="text" id="inputName" required maxlength="60" placeholder="Zeynep Yılmaz" />
+          </div>
+
+          <div class="field">
+            <label for="inputWebsite">Web Sitesi</label>
+            <input type="url" id="inputWebsite" maxlength="200" placeholder="https://ornek.com" />
+          </div>
+
+          <div class="field">
+            <label for="inputEmail">E-posta</label>
+            <input type="email" id="inputEmail" maxlength="120" placeholder="ad@ornek.com" />
+          </div>
+
+          <div class="field">
+            <label for="inputTreeTitle">Ağaç Adı</label>
+            <input type="text" id="inputTreeTitle" maxlength="40" placeholder="Umut Çamı" />
+          </div>
+
+          <div class="field">
+            <label for="inputNote">Not</label>
+            <input type="text" id="inputNote" maxlength="140" placeholder="Kısa not..." />
+          </div>
+
+          <div class="field">
+            <label for="inputPin" id="pinFieldLabel">PIN</label>
+            <input type="password" id="inputPin" maxlength="16" autocomplete="new-password" placeholder="4-16 hane (isteğe bağlı)" />
+          </div>
+        </div>
+
+        <div class="form-error hidden" id="plantFormError"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close="plantModal">Vazgeç</button>
+          <button type="submit" class="btn-primary" id="btnSubmitPlant">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span id="btnSubmitPlantText">Dik</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PIN Verification Modal -->
+  <div class="modal-backdrop hidden" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal-sheet pin-sheet">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <h2 id="pinModalTitle">PIN Doğrula</h2>
+        </div>
+        <button class="close-btn" data-close="pinModal" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="pinForm" novalidate>
+        <div class="field">
+          <input type="password" id="inputVerifyPin" maxlength="16" autocomplete="off" placeholder="PIN kodu" />
+        </div>
+        <div class="form-error hidden" id="pinFormError"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close="pinModal">Vazgeç</button>
+          <button type="submit" class="btn-primary" id="btnSubmitPin">Onayla</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tree Detail Modal (Compact, Outlined SVG Icons) -->
+  <div class="modal-backdrop hidden" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailOwnerName">
+    <div class="modal-sheet detail-sheet">
+      <button class="close-btn floating-close" data-close="detailModal" aria-label="Kapat">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+
+      <div class="detail-hero">
+        <div class="detail-tree-stage" id="detailTreeArtwork"></div>
+        <div class="detail-badges">
+          <span class="badge badge-species" id="detailSpecies">Çam</span>
+          <span class="badge badge-plot" id="detailPlot">0, 0</span>
+          <span class="badge badge-growth" id="detailGrowth">Fidan</span>
+          <span class="badge badge-lock hidden" id="detailLockBadge" title="PIN Korumalı">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            PIN
+          </span>
+        </div>
+        <h2 id="detailOwnerName">Ad Soyad</h2>
+        <p class="detail-tree-name hidden" id="detailTreeTitle"></p>
+      </div>
+
+      <p class="detail-note hidden" id="detailNote"></p>
+
+      <div class="info-cards">
+        <div class="info-card" id="cardWebsite">
+          <div class="info-card-icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg>
+          </div>
+          <a class="info-value link-value" id="detailWebsiteLink" href="#" target="_blank" rel="noopener noreferrer">—</a>
+          <a class="visit-chip" id="detailWebsiteVisitBtn" href="#" target="_blank" rel="noopener noreferrer" title="Aç">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <polyline points="15 3 21 3 21 9" />
+              <line x1="10" y1="14" x2="21" y2="3" />
+            </svg>
+            Aç
+          </a>
+        </div>
+
+        <div class="info-card" id="cardEmail">
+          <div class="info-card-icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+          </div>
+          <a class="info-value link-value" id="detailEmailLink" href="#">—</a>
+          <button type="button" class="copy-chip" id="btnCopyEmail" title="Kopyala">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            Kopyala
+          </button>
+        </div>
+
+        <div class="info-card compact">
+          <div class="info-card-icon">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+          </div>
+          <span class="info-value" id="detailDate">—</span>
+        </div>
+      </div>
+
+      <div class="detail-actions">
+        <button type="button" class="btn-ghost" id="btnQrTree" title="QR Kod">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <path d="M14 14h3v3h-3zM19 14h2M14 19h2M19 19h2v2h-2z" />
+          </svg>
+          <span>QR</span>
+        </button>
+        <button type="button" class="btn-ghost" id="btnShareTree">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+          </svg>
+          <span>Paylaş</span>
+        </button>
+        <button type="button" class="btn-secondary" id="btnEditTree">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+          <span>Düzenle</span>
+        </button>
+        <button type="button" class="btn-danger" id="btnDeleteTree">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            <line x1="10" y1="11" x2="10" y2="17" />
+            <line x1="14" y1="11" x2="14" y2="17" />
+          </svg>
+          <span>Sil</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forest Directory Modal (Paginated, Zero Scroll) -->
+  <div class="modal-backdrop hidden" id="directoryModal" role="dialog" aria-modal="true" aria-labelledby="directoryTitle">
+    <div class="modal-sheet directory-sheet">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <h2 id="directoryTitle">Rehber</h2>
+          <span class="pill-tag" id="directorySubtitle">0</span>
+        </div>
+        <button class="close-btn" data-close="directoryModal" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="directory-toolbar">
+        <input type="search" id="directorySearch" placeholder="Filtrele..." />
+        <div class="directory-io">
+          <button type="button" class="btn-chip" id="btnExportJson" title="Dışa aktar">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Dışa</span>
+          </button>
+          <label class="btn-chip" title="İçe aktar">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>İçe</span>
+            <input type="file" id="inputImportJson" accept="application/json,.json" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="directory-list" id="directoryList"></div>
+
+      <div class="pager-bar hidden" id="directoryPager">
+        <button type="button" class="pager-btn" id="btnDirPrev" aria-label="Önceki">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <span class="pager-label" id="dirPageLabel">1 / 1</span>
+        <button type="button" class="pager-btn" id="btnDirNext" aria-label="Sonraki">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Code Share Modal (Zero Scroll) -->
+  <div class="modal-backdrop hidden" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrOwnerName">
+    <div class="modal-sheet qr-sheet">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <h2 id="qrOwnerName">QR Kod</h2>
+          <span class="pill-tag" id="qrPlotTag">0, 0</span>
+        </div>
+        <button class="close-btn" data-close="qrModal" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="qr-stage" id="qrArtwork"></div>
+
+      <div class="modal-footer qr-footer">
+        <button type="button" class="btn-secondary" id="btnQrCopy">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <span>Kopyala</span>
+        </button>
+        <button type="button" class="btn-primary" id="btnQrDownload">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>SVG İndir</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ambient Sound Mixer Modal (Zero Scroll) -->
+  <div class="modal-backdrop hidden" id="mixerModal" role="dialog" aria-modal="true" aria-labelledby="mixerTitle">
+    <div class="modal-sheet mixer-sheet">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="2" y1="14" x2="6" y2="14" />
+            <line x1="10" y1="8" x2="14" y2="8" />
+            <line x1="18" y1="16" x2="22" y2="16" />
+          </svg>
+          <h2 id="mixerTitle">Ses Mikseri</h2>
+        </div>
+        <button class="close-btn" data-close="mixerModal" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mixer-list">
+        <label class="mixer-row">
+          <span class="mixer-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+              <path d="M8 19v2M12 17v4M16 19v2" />
+            </svg>
+            Yağmur
+          </span>
+          <input type="range" id="mixRain" min="0" max="100" value="0" />
+          <span class="mixer-val" id="mixRainVal">0</span>
+        </label>
+
+        <label class="mixer-row">
+          <span class="mixer-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973" />
+              <path d="m13 12-3 5h4l-3 5" />
+            </svg>
+            Fırtına
+          </span>
+          <input type="range" id="mixStorm" min="0" max="100" value="0" />
+          <span class="mixer-val" id="mixStormVal">0</span>
+        </label>
+
+        <label class="mixer-row">
+          <span class="mixer-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
+              <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
+              <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
+            </svg>
+            Rüzgar
+          </span>
+          <input type="range" id="mixWind" min="0" max="100" value="25" />
+          <span class="mixer-val" id="mixWindVal">25</span>
+        </label>
+
+        <label class="mixer-row">
+          <span class="mixer-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+            </svg>
+            Ateş
+          </span>
+          <input type="range" id="mixFire" min="0" max="100" value="0" />
+          <span class="mixer-val" id="mixFireVal">0</span>
+        </label>
+
+        <label class="mixer-row">
+          <span class="mixer-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 7h.01" />
+              <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" />
+              <path d="m20 7 2 .5-2 .5" />
+              <path d="M10 18v3" />
+              <path d="M14 17.75V21" />
+            </svg>
+            Doğa
+          </span>
+          <input type="range" id="mixBirds" min="0" max="100" value="40" />
+          <span class="mixer-val" id="mixBirdsVal">40</span>
+        </label>
+
+        <label class="mixer-row">
+          <span class="mixer-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            Çanlar
+          </span>
+          <input type="range" id="mixChimes" min="0" max="100" value="0" />
+          <span class="mixer-val" id="mixChimesVal">0</span>
+        </label>
+      </div>
+
+      <div class="modal-footer mixer-footer">
+        <button type="button" class="btn-ghost" id="btnMixerReset">Sıfırla</button>
+        <button type="button" class="btn-primary" data-close="mixerModal">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="./trees.js"></script>
+  <script src="./qr.js"></script>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

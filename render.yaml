@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: jungle-web-ormani
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python3 server.py --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: JUNGLE_DB_PATH
+        value: /tmp/jungle.db
+      - key: CORS_ORIGIN
+        value: "*"

@@ -1,0 +1,16 @@
+{
+  "name": "Jungle — Web Ormanı",
+  "short_name": "Jungle",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#83c679",
+  "theme_color": "#3c7a57",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

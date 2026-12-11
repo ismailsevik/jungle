@@ -1,0 +1,8 @@
+jungle.db
+jungle.db-journal
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+AGENTS.md
+_site/
